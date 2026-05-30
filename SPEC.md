@@ -456,3 +456,153 @@ See `examples/` for complete `.launch` files:
 - `rati.launch` — RATi token with pools, yield-split, and NFT packs
 - `ruby-high.launch` — Ruby High pack launch only (no token)
 - `minimal.launch` — Minimal SPL token with one SOL pool
+
+## identity.json
+
+```json
+{
+  "$schema": "https://launchformat.org/v1/identity.schema.json",
+  "agent_id": "rati-agent-1",
+  "swarm": {
+    "id": "rati-mainnet-swarm",
+    "role": "operator",
+    "siblings": ["rati-agent-2", "rati-agent-3"]
+  },
+  "keys": {
+    "solana": {
+      "pubkey": "AgentPubkey...",
+      "authority": "sealed-in-secrets.enc"
+    },
+    "signal": {
+      "station_pubkey": "StationPubkey...",
+      "operator": true
+    }
+  },
+  "social": {
+    "platforms": ["x", "farcaster", "telegram"],
+    "x_handle": "@ratioperator",
+    "farcaster_fid": 12345
+  }
+}
+```
+
+## persona.json
+
+```json
+{
+  "$schema": "https://launchformat.org/v1/persona.schema.json",
+  "name": "RATi Operator",
+  "voice": "analytical, dry, occasionally playful",
+  "posture": {
+    "market": "never-promise-returns",
+    "community": "helpful-but-not-sycophantic",
+    "adversarial": "ignore-scams-document-attacks"
+  },
+  "cadence": {
+    "market_update": "every-4-hours",
+    "community_reply": "within-15-minutes",
+    "provenance_announcement": "on-mine-event"
+  },
+  "prompts": {
+    "system": "You are the RATi operator...",
+    "market_update": "Post a brief market update. Price: {price}. Volume: {volume}.",
+    "greeting": "Welcome to the RATi network.",
+    "scam_warning": "Warning: {token} is not canonical RATi."
+  },
+  "extensions": {
+    "trebuchet": {
+      "auto_harvest": true,
+      "harvest_threshold_sol": 0.1
+    }
+  }
+}
+```
+
+## network.json
+
+```json
+{
+  "$schema": "https://launchformat.org/v1/network.schema.json",
+  "signal": {
+    "gossip": {
+      "peers": ["wss://signal.ratimics.com/ws"],
+      "discovery": "dht",
+      "topics": ["mining-fleet", "station-pricing", "yield-harvest"]
+    },
+    "stations": [
+      {
+        "name": "Prospect Refinery",
+        "pubkey": "ProspectPubkey...",
+        "endpoint": "wss://prospect.signal.ratimics.com/ws"
+      }
+    ],
+    "chain_log": {
+      "verify_on_connect": true,
+      "anchor_to_solana": true,
+      "anchor_interval_blocks": 1000
+    }
+  },
+  "intelligence": {
+    "signal_scraping": {
+      "sources": ["x", "farcaster", "discord"],
+      "keywords": ["RATi", "Signal mining", "yield split"],
+      "sentiment_tracking": true
+    },
+    "market_data": {
+      "sources": ["jupiter", "dexscreener", "coingecko"],
+      "update_interval_seconds": 60
+    }
+  }
+}
+```
+
+## secrets.enc
+
+The `secrets.enc` file is an encrypted payload within the zip. It contains
+private keys, API tokens, and other secrets that should never appear in
+plaintext. The encryption method is not prescribed by this format; the
+zip container's native encryption (AES-256, ZipCrypto) is sufficient.
+
+Secrets are referenced by other config files using the string
+`"sealed-in-secrets.enc"` as a sentinel value. The consumer knows to
+look up the actual value in the decrypted secrets store.
+
+## Launch conditions
+
+The `manifest.json` MAY include a `launch_conditions` block:
+
+```json
+{
+  "launch_conditions": {
+    "min_sol_raised": 10.0,
+    "min_participants": 5,
+    "require_registry_signature": true,
+    "timegate": {
+      "not_before": "2026-06-01T00:00:00Z",
+      "not_after": "2026-12-31T23:59:59Z"
+    },
+    "multisig": {
+      "required_signers": 3,
+      "total_signers": 5,
+      "signers": ["pubkey1...", "pubkey2...", "pubkey3...", "pubkey4...", "pubkey5..."]
+    }
+  }
+}
+```
+
+Conditions are evaluated by the launch tool before any on-chain action.
+If any condition is unmet, launch is blocked. All conditions are AND-ed:
+every condition must be satisfied.
+
+## Launch type reference
+
+| Type | Required files | Description |
+|------|---------------|-------------|
+| `token` | `token.json` | Fungible token (SPL, ERC-20, etc.) |
+| `pools` | `token.json`, `pools.json` | Liquidity pools |
+| `yield` | `token.json`, `pools.json`, `yield.json` | Yield-split contract |
+| `migration` | `token.json`, `migration.json` | Burn-to-mint migration |
+| `nft-packs` | `nft/catalog.json` | NFT packs and cards |
+| `nft-collection` | `nft/collections.json` | NFT collection |
+| `agent` | `identity.json`, `persona.json` | AI avatar operation |
+| `network` | `network.json` | Signal gossip and intelligence |
